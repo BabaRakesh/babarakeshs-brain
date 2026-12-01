@@ -4,6 +4,7 @@ import Tasks from './features/tasks/Tasks'
 import Habits from './features/habits/Habits'
 import Gratitude from './features/gratitude/Gratitude'
 import Mood from './features/mood/Mood'
+import Money from './features/money/Money'
 
 // Add new sections here; set `ready: true` and `view` once built.
 const SECTIONS = [
@@ -11,7 +12,7 @@ const SECTIONS = [
   { id: 'habits', label: 'Habits', ready: true, view: Habits },
   { id: 'gratitude', label: 'Gratitude', ready: true, view: Gratitude },
   { id: 'mood', label: 'Mood', ready: true, view: Mood },
-  { id: 'money', label: 'Money' },
+  { id: 'money', label: 'Money', ready: true, view: Money },
   { id: 'meals', label: 'Meals & weight' },
 ]
 
