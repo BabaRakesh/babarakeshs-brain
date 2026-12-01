@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { supabase as db } from './supabase'
 import Tasks from './features/tasks/Tasks'
 import Habits from './features/habits/Habits'
+import Gratitude from './features/gratitude/Gratitude'
+import Mood from './features/mood/Mood'
 
 // Add new sections here; set `ready: true` and `view` once built.
 const SECTIONS = [
   { id: 'tasks', label: 'Tasks', ready: true, view: Tasks },
   { id: 'habits', label: 'Habits', ready: true, view: Habits },
-  { id: 'gratitude', label: 'Gratitude' },
-  { id: 'mood', label: 'Mood' },
+  { id: 'gratitude', label: 'Gratitude', ready: true, view: Gratitude },
+  { id: 'mood', label: 'Mood', ready: true, view: Mood },
   { id: 'money', label: 'Money' },
   { id: 'meals', label: 'Meals & weight' },
 ]
