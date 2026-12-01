@@ -50,3 +50,22 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
  nav h1,.spacer{display:none}nav button{white-space:nowrap}
  main{padding:1rem}}
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+/* habits */
+.part{font:600 1rem Fraunces,Georgia,serif;margin:1.2rem 0 .5rem;color:var(--mute);text-transform:capitalize}
+.hrow{display:flex;align-items:center;gap:.8rem;grid-template-columns:none}
+.hrow.done strong{opacity:.55}
+.tick{width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);color:var(--accent-ink);font-weight:700}
+.tick.on{background:var(--accent)}
+.nudge{color:var(--accent);font-weight:700;text-align:left}
+.scroll{overflow-x:auto}
+.grid{border-collapse:collapse;width:100%}
+.grid th,.grid td{padding:.3rem;text-align:center;font-size:.85rem}
+.grid td:first-child{text-align:left;white-space:nowrap;padding-right:.8rem}
+.cell{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.cell.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cell.rest{background:var(--soft);color:var(--mute)}
+.cell.part{border-color:var(--accent)}
+.cell.off{opacity:.35}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.day{aspect-ratio:1;display:grid;place-content:center;border-radius:10px;border:1px solid var(--line);font-size:.85rem}
+label{display:grid;gap:.3rem}

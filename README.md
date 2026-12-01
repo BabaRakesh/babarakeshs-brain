@@ -1,4 +1,4 @@
-# Babarakesh's Brain
+g# Babarakesh's Brain
 
 Private life journal. Phase 1: foundation + Tasks (tags, sub-tasks, Covey quadrants, status, repeats, Today view).
 React + Vite, Supabase (database + Google login), deployed to GitHub Pages. Installable as a PWA.

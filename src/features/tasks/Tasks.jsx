@@ -10,23 +10,26 @@ const QUAD = {
 }
 const STATUS = { todo: 'To do', in_progress: 'In progress', done: 'Done', skipped: 'Skipped' }
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-const blank = { title: '', notes: '', quadrant: 2, due_date: '', effort_min: '', tagName: '', rtype: '', n: 2, days: [] }
+const blank = { goal_id: '', title: '', notes: '', quadrant: 2, due_date: '', effort_min: '', tagName: '', rtype: '', n: 2, days: [] }
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([])
   const [tags, setTags] = useState([])
+  const [goals, setGoals] = useState([])
   const [view, setView] = useState('list')
   const [filter, setFilter] = useState('')
   const [form, setForm] = useState(blank)
   const today = fmt(new Date())
 
   const load = async () => {
-    const [t, g] = await Promise.all([
+    const [t, g, gl] = await Promise.all([
       db.from('tasks').select('*').order('created_at'),
       db.from('tags').select('*').order('name'),
+      db.from('goals').select('id,name').order('name'),
     ])
     setTasks(t.data || [])
     setTags(g.data || [])
+    setGoals(gl.data || [])
   }
   useEffect(() => { load() }, [])
 
@@ -49,7 +52,7 @@ export default function Tasks() {
     await db.from('tasks').insert({
       title: form.title.trim(), notes: form.notes || null, quadrant: +form.quadrant,
       due_date: form.due_date || null, effort_min: form.effort_min ? +form.effort_min : null,
-      tag_id, repeat: repeat && form.due_date ? repeat : null,
+      tag_id, goal_id: form.goal_id || null, repeat: repeat && form.due_date ? repeat : null,
     })
     setForm(blank)
     load()
@@ -65,7 +68,7 @@ export default function Tasks() {
     load()
   }
   const addSub = async (parent, title) => {
-    await db.from('tasks').insert({ title, parent_id: parent.id, quadrant: parent.quadrant, tag_id: parent.tag_id })
+    await db.from('tasks').insert({ title, parent_id: parent.id, quadrant: parent.quadrant, tag_id: parent.tag_id, goal_id: parent.goal_id })
     load()
   }
   const remove = async (id) => { await db.from('tasks').delete().eq('id', id); load() }
@@ -91,6 +94,7 @@ export default function Tasks() {
             {Object.entries(QUAD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <input list="taglist" placeholder="Tag (type a new one)" value={form.tagName} onChange={set('tagName')} />
+          <select value={form.goal_id} onChange={set('goal_id')}><option value="">No goal</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
           <datalist id="taglist">{tags.map((t) => <option key={t.id} value={t.name} />)}</datalist>
           <input type="date" value={form.due_date} onChange={set('due_date')} />
           <input type="number" min="1" placeholder="Effort (min)" value={form.effort_min} onChange={set('effort_min')} />
@@ -121,14 +125,14 @@ export default function Tasks() {
 
       {shown.length === 0 && <p className="empty">{view === 'today' ? 'Nothing due today. Add a task with today\u2019s date.' : 'No tasks yet. Add your first one above.'}</p>}
       {shown.map((t) => (
-        <Task key={t.id} t={t} tag={tags.find((g) => g.id === t.tag_id)} subs={tasks.filter((s) => s.parent_id === t.id)}
+        <Task key={t.id} t={t} goal={goals.find((g) => g.id === t.goal_id)} tag={tags.find((g) => g.id === t.tag_id)} subs={tasks.filter((s) => s.parent_id === t.id)}
           today={today} setStatus={setStatus} addSub={addSub} remove={remove} />
       ))}
     </section>
   )
 }
 
-function Task({ t, tag, subs, today, setStatus, addSub, remove }) {
+function Task({ t, goal, tag, subs, today, setStatus, addSub, remove }) {
   const [sub, setSub] = useState('')
   const doneSubs = subs.filter((s) => s.status === 'done').length
   const overdue = t.due_date && t.due_date < today && !['done', 'skipped'].includes(t.status)
@@ -143,6 +147,7 @@ function Task({ t, tag, subs, today, setStatus, addSub, remove }) {
       <div className="row meta">
         <span className={`badge q${t.quadrant}`}>{QUAD[t.quadrant]}</span>
         {tag && <span className="chip">{tag.name}</span>}
+        {goal && <span className="chip">Goal: {goal.name}</span>}
         {t.due_date && <span className={overdue ? 'late' : ''}>Due {t.due_date}</span>}
         {t.effort_min && <span>{t.effort_min} min</span>}
         {t.repeat && <span>Repeats</span>}
