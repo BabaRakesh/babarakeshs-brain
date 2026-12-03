@@ -136,3 +136,16 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:2.2rem}
 .task.celebrate .chk{animation:pop .4s}
 .task.celebrate strong{text-decoration:none;opacity:1;background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0% 2px;animation:strikeIn .45s .3s forwards}
 @media(prefers-reduced-motion:reduce){.spark{display:none}.task.celebrate .chk{animation:none}}
+/* planner */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:.8rem}
+.cal>small{text-align:center;color:var(--mute);font-size:.75rem}
+.mday{aspect-ratio:1/1;border:1px solid var(--edge);border-radius:8px;background:var(--panel);display:grid;grid-template-rows:1fr auto;justify-items:center;align-content:center;padding:.25rem 0;font-size:.85rem}
+.cal.week .mday{aspect-ratio:auto;padding:.5rem 0}
+.mday.out{opacity:.4}
+.mday.today{border:2px solid var(--tang)}
+.mday.sel{background:linear-gradient(#d9c8f8,#9a78d6 50%,#7d58bb);color:#fff;border-color:#4a3272}
+.dots{display:flex;gap:2px;min-height:6px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.dotx{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%}
+.ag{align-items:center}
+@media(max-width:760px){.dock button{padding:.25rem .5rem}}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase as db } from './supabase'
+import Planner from './features/planner/Planner'
 import Tasks from './features/tasks/Tasks'
 import Habits from './features/habits/Habits'
 import Gratitude from './features/gratitude/Gratitude'
@@ -9,6 +10,7 @@ import Meals from './features/meals/Meals'
 
 // Add new sections here. Ids in DOCK sit on the phone dock; the rest live under "More".
 const SECTIONS = [
+  { id: 'planner', label: 'Planner', icon: '📅', view: Planner },
   { id: 'tasks', label: 'Tasks', icon: '✅', view: Tasks },
   { id: 'habits', label: 'Habits', icon: '🌱', view: Habits },
   { id: 'money', label: 'Money', icon: '💰', view: Money },
@@ -16,11 +18,11 @@ const SECTIONS = [
   { id: 'mood', label: 'Mood', icon: '🌈', view: Mood },
   { id: 'meals', label: 'Meals & weight', icon: '🍎', view: Meals },
 ]
-const DOCK = ['tasks', 'habits', 'money']
+const DOCK = ['planner', 'tasks', 'habits', 'money']
 
 export default function App() {
   const [session, setSession] = useState(undefined)
-  const [section, setSection] = useState('tasks')
+  const [section, setSection] = useState('planner')
   const [more, setMore] = useState(false)
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light')
 
