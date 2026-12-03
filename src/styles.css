@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 html,body,#root{height:100%}
 body{margin:0;color:var(--ink);font:15px/1.45 'Fira Sans',system-ui,sans-serif;background:repeating-linear-gradient(0deg,var(--bg) 0 2px,var(--bg2) 2px 4px)}
-.brand{font-family:'Pixelify Sans','Fira Sans',monospace;font-weight:600;margin:0;color:var(--accent)}
+.brand{font-weight:600;letter-spacing:-.01em;margin:0;color:var(--accent)}
 h2,h3{margin:0}h2{font-size:1rem;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -41,7 +41,9 @@ section>.bar:first-child{background:repeating-linear-gradient(0deg,var(--tb1) 0 
 section>.bar:first-child h2{background:var(--panel);padding:0 .6rem;border-radius:4px}
 .between{justify-content:space-between;flex-wrap:nowrap}
 .grow{flex:1}
-.card{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:.75rem;margin-bottom:.7rem;display:grid;gap:.5rem;box-shadow:2px 2px 0 var(--line)}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:.75rem;margin-bottom:.7rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;box-shadow:2px 2px 0 var(--line)}
+.card.row,.card.between{display:flex}
+.card.between{flex-wrap:nowrap}
 .form textarea{resize:vertical}
 .seg{display:flex;gap:2px;background:var(--soft);border:1px solid var(--edge);border-radius:99px;padding:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
@@ -65,7 +67,7 @@ progress.over::-webkit-progress-value{background:linear-gradient(#ffc0b5,#ff8a7a
 .sub{display:flex;gap:.5rem;align-items:center}.sub span{flex:1}
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(20,10,40,.5);display:flex;align-items:flex-end;justify-content:center;z-index:50}
-.sheet{background:var(--panel);border:2px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:88dvh;overflow:auto;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));display:grid;gap:.7rem;align-content:start}
+.sheet{background:var(--panel);border:2px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:88dvh;overflow:auto;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem;align-content:start;overflow-x:hidden}
 .sheet .card{border:0;box-shadow:none;padding:0;background:none;margin:0}
 .sheet-bar{display:flex;justify-content:space-between;align-items:center}
 .menu button{text-align:left;padding:.7rem .8rem;border-radius:10px;background:linear-gradient(var(--chip1),var(--chip2));border:1px solid var(--edge)}
@@ -84,6 +86,10 @@ progress.over::-webkit-progress-value{background:linear-gradient(#ffc0b5,#ff8a7a
 .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .day{aspect-ratio:1;display:grid;place-content:center;border-radius:8px;border:1px solid var(--edge);font-size:.85rem}
 label{display:grid;gap:.3rem}
+input,select,textarea{max-width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;min-height:2.2rem}
+.row>input,.row>select{min-width:0}
+.form .row>input,.form .row>select,.sheet .row>input,.sheet .row>select{flex:1 1 130px}
 /* mood, money, meals */
 .wheel{width:100%;max-width:400px;margin:0 auto;display:block}
 .pick{text-align:center}
@@ -108,5 +114,6 @@ label{display:grid;gap:.3rem}
  .card{padding:.6rem}
  section>.bar:first-child{flex-wrap:wrap}
  section>.bar:first-child .seg{width:100%}
+ .seg button{flex:1;padding:.2rem .3rem;font-size:.8rem}
 }
 @media(min-width:761px){.fab{bottom:24px}.scrim{align-items:center}.sheet{border-radius:16px;border-bottom:2px solid var(--line)}}
