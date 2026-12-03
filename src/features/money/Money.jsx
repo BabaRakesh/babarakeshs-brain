@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sheet from '../../components/Sheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays } from '../../lib/habitStats'
@@ -101,7 +102,7 @@ function Txns({ accounts, allAccounts, cats, txns, goals, label, load, today }) 
   }
   if (accounts.length === 0) return <p className="empty">Add an account first in the Setup tab (for example Bank, Cash, UPI).</p>
   return <>
-    <form className="card form" onSubmit={add}>
+    <Sheet label="Add transaction"><form className="card form" onSubmit={add}>
       <div className="row">{['expense', 'income', 'transfer', 'saving'].map((k) =>
         <button type="button" key={k} className={f.kind === k ? 'chip on' : 'chip'} onClick={() => setF({ ...f, kind: k, category_id: '' })}>{k}</button>)}</div>
       <div className="row">
@@ -114,7 +115,7 @@ function Txns({ accounts, allAccounts, cats, txns, goals, label, load, today }) 
       </div>
       <input placeholder="Note (optional)" value={f.note} onChange={set('note')} />
       <button className="primary">Add {f.kind}</button>
-    </form>
+    </form></Sheet>
     {txns.length === 0 && <p className="empty">No transactions yet. Add one above, or import a bank statement.</p>}
     {txns.slice(0, lim).map((t) => (
       <div key={t.id} className="card row between">
@@ -231,19 +232,19 @@ function Setup({ accounts, cats, recs, label, load, today }) {
   const tops = cats.filter((x) => !x.parent_id)
   return <>
     <h3 className="part">Accounts</h3>
-    <form className="card row" onSubmit={addAcc}>
+    <Sheet label="Add account" inline><form className="card row" onSubmit={addAcc}>
       <input className="grow" placeholder="Name (Bank, Cash, UPI, Card)" value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} />
       <input type="number" placeholder="Opening balance ₹" value={a.bal} onChange={(e) => setA({ ...a, bal: e.target.value })} />
-      <button className="primary">Add</button></form>
+      <button className="primary">Add</button></form></Sheet>
     {accounts.map((x) => <div key={x.id} className="card row between"><span>{x.name} <small className="meta">opened with {inr(x.opening_balance)}</small></span>
       <button className="link" onClick={async () => { if (window.confirm('Archive this account? Its history is kept.')) { await db.from('accounts').update({ archived: true }).eq('id', x.id); load() } }}>Archive</button></div>)}
 
     <h3 className="part">Categories</h3>
-    <form className="card row" onSubmit={addCat}>
+    <Sheet label="Add category" inline><form className="card row" onSubmit={addCat}>
       <input className="grow" placeholder="New category (Food, Rent…)" value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} />
       <Select value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value, parent: '' })}><option value="expense">Expense</option><option value="income">Income</option></Select>
       <Select value={c.parent} onChange={(e) => setC({ ...c, parent: e.target.value })}><option value="">Top level</option>{tops.filter((x) => x.kind === c.kind).map((x) => <option key={x.id} value={x.id}>Inside {x.name}</option>)}</Select>
-      <button className="primary">Add</button></form>
+      <button className="primary">Add</button></form></Sheet>
     {tops.map((p) => <div key={p.id} className="card">
       <div className="row between"><strong>{p.name} <small className="meta">{p.kind}</small></strong>
         <button className="link" onClick={async () => { if (window.confirm('Delete this category and its subcategories? Transactions stay, uncategorised.')) { await db.from('categories').delete().eq('id', p.id); load() } }}>Delete</button></div>
@@ -251,7 +252,7 @@ function Setup({ accounts, cats, recs, label, load, today }) {
         <button className="link" onClick={async () => { await db.from('categories').delete().eq('id', s.id); load() }}>Delete</button></div>)}</div>)}
 
     <h3 className="part">Recurring</h3>
-    {accounts.length === 0 ? <p className="empty">Add an account first.</p> : <form className="card form" onSubmit={addRec}>
+    {accounts.length === 0 ? <p className="empty">Add an account first.</p> : <Sheet label="Add recurring" inline><form className="card form" onSubmit={addRec}>
       <div className="row">
         <Select value={r.kind} onChange={(e) => setR({ ...r, kind: e.target.value, category_id: '' })}><option value="expense">Expense</option><option value="income">Income</option></Select>
         <input type="number" min="0" placeholder="Amount ₹" value={r.amount} onChange={(e) => setR({ ...r, amount: e.target.value })} />
@@ -263,7 +264,7 @@ function Setup({ accounts, cats, recs, label, load, today }) {
         <input type="date" value={r.next_date} onChange={(e) => setR({ ...r, next_date: e.target.value })} title="First date" />
         <input className="grow" placeholder="Note (Rent, Netflix…)" value={r.note} onChange={(e) => setR({ ...r, note: e.target.value })} />
         <button className="primary">Add recurring</button></div>
-    </form>}
+    </form></Sheet>}
     {recs.map((x) => <div key={x.id} className="card row between"><span><strong>{x.note || label(x.category_id) || x.kind}</strong> <small className="meta">{inr(x.amount)} {x.freq}, next {x.next_date}{x.active ? '' : ' (stopped)'}</small></span>
       <span className="row"><button className="link" onClick={async () => { await db.from('recurring').update({ active: !x.active }).eq('id', x.id); load() }}>{x.active ? 'Stop' : 'Resume'}</button>
         <button className="link" onClick={async () => { await db.from('recurring').delete().eq('id', x.id); load() }}>Delete</button></span></div>)}

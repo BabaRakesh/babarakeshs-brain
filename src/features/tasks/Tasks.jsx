@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sheet from '../../components/Sheet'
 import { supabase as db } from '../../supabase'
 import { fmt, nextDate } from '../../lib/dates'
 
@@ -87,7 +88,7 @@ export default function Tasks() {
         </div>
       </header>
 
-      <form className="card form" onSubmit={add}>
+      <Sheet label="Add task"><form className="card form" onSubmit={add}>
         <input placeholder="What needs doing?" value={form.title} onChange={set('title')} />
         <div className="row">
           <select value={form.quadrant} onChange={set('quadrant')}>
@@ -114,7 +115,7 @@ export default function Tasks() {
         </div>
         <textarea placeholder="Notes (optional)" rows="2" value={form.notes} onChange={set('notes')} />
         <button className="primary">Add task</button>
-      </form>
+      </form></Sheet>
 
       <div className="row tagbar">
         <button className={!filter ? 'chip on' : 'chip'} onClick={() => setFilter('')}>All tags</button>

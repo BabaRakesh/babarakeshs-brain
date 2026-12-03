@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sheet from '../../components/Sheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays, weekStart } from '../../lib/habitStats'
@@ -176,8 +177,8 @@ function Weight({ weights, meas, profile, load, today }) {
   const pct = goal && start !== goal && cur ? Math.max(0, Math.min(100, ((start - cur) / (start - goal)) * 100)) : null
   const names = [...new Set(meas.map((o) => o.name))]
   return <>
-    <form className="card row" onSubmit={saveW}><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
-      <input type="number" step="0.1" placeholder="Weight (kg)" value={f.kg} onChange={(e) => setF({ ...f, kg: e.target.value })} /><button className="primary">Save weight</button></form>
+    <Sheet label="Log weight"><form className="card row" onSubmit={saveW}><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+      <input type="number" step="0.1" placeholder="Weight (kg)" value={f.kg} onChange={(e) => setF({ ...f, kg: e.target.value })} /><button className="primary">Save weight</button></form></Sheet>
     {goal && cur && <div className="card"><div className="row between"><strong>{cur} kg now</strong><span className="meta">goal {goal} kg · {Math.abs(r1(cur - goal)) < 0.1 ? 'reached' : `${r1(Math.abs(cur - goal))} kg to go`}</span></div>
       {pct !== null && <progress value={pct} max="100" />}</div>}
     {rec.length < 2 ? <p className="empty">Log your weight on a couple of days to see the chart.</p> :
@@ -190,10 +191,10 @@ function Weight({ weights, meas, profile, load, today }) {
       <button className="link" onClick={async () => { await db.from('weights').delete().eq('id', w.id); load() }}>Delete</button></div>)}
 
     <h3 className="part">Body measurements</h3>
-    <form className="card row" onSubmit={saveM}><input type="date" value={m.date} onChange={(e) => setM({ ...m, date: e.target.value })} />
+    <Sheet label="Add measurement" inline><form className="card row" onSubmit={saveM}><input type="date" value={m.date} onChange={(e) => setM({ ...m, date: e.target.value })} />
       <input list="mnames" className="grow" placeholder="Waist, Hips, Chest…" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} />
       <datalist id="mnames">{[...new Set([...names, 'Waist', 'Hips', 'Chest', 'Thigh', 'Arm'])].map((n) => <option key={n} value={n} />)}</datalist>
-      <input type="number" step="0.1" placeholder="cm" value={m.cm} onChange={(e) => setM({ ...m, cm: e.target.value })} /><button className="primary">Save</button></form>
+      <input type="number" step="0.1" placeholder="cm" value={m.cm} onChange={(e) => setM({ ...m, cm: e.target.value })} /><button className="primary">Save</button></form></Sheet>
     {names.map((n) => { const r = meas.filter((o) => o.name === n), a = +r[0].cm, b = +r[r.length - 1].cm
       return <div key={n} className="card row between"><strong>{n}</strong><span>{b} cm <small className="meta">{r.length > 1 ? `${b - a > 0 ? '+' : ''}${r1(b - a)} since ${r[0].log_date}` : 'first entry'}</small></span></div> })}
   </>
@@ -209,13 +210,13 @@ function Foods({ foods, load }) {
     setF(blank); load()
   }
   return <>
-    <form className="card form" onSubmit={add}>
+    <Sheet label="Add food"><form className="card form" onSubmit={add}>
       <div className="row"><input className="grow" placeholder="Food or recipe (e.g. Dal tadka)" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input placeholder="Serving (e.g. 1 bowl)" value={f.serving_label} onChange={(e) => setF({ ...f, serving_label: e.target.value })} /></div>
       <div className="row">{N.map((k) => <input key={k} type="number" step="any" className="amt-in" placeholder={k === 'kcal' ? 'kcal' : k + ' (g)'} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}</div>
       <small className="meta">Enter the numbers for one serving.</small>
       <button className="primary">Save food</button>
-    </form>
+    </form></Sheet>
     {foods.length === 0 && <p className="empty">Your own foods appear first when you search.</p>}
     {foods.map((x) => <div key={x.id} className="card row between"><span>{x.name}<small className="meta"> {x.serving_label} · {Math.round(x.kcal)} kcal</small></span>
       <button className="link" onClick={async () => { await db.from('foods').delete().eq('id', x.id); load() }}>Delete</button></div>)}

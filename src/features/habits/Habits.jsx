@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sheet from '../../components/Sheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone, stats, missedYesterday } from '../../lib/habitStats'
@@ -111,7 +112,7 @@ export default function Habits() {
       {tab === 'Month' && <Month habits={habits} L={L} today={today} month={month} setMonth={setMonth} />}
 
       {tab === 'Habits' && <>
-        <form className="card form" onSubmit={addHabit}>
+        <Sheet label="Add habit"><form className="card form" onSubmit={addHabit}>
           <input placeholder="New habit (e.g. Evening walk)" value={f.name} onChange={sf('name')} />
           <div className="row">
             <select value={f.goal_id} onChange={sf('goal_id')}><option value="">No goal</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
@@ -126,17 +127,17 @@ export default function Habits() {
               onClick={() => setF({ ...f, days: f.days.includes(i) ? f.days.filter((x) => x !== i) : [...f.days, i] })}>{d}</button>)}
           </div>
           <button className="primary">Add habit</button>
-        </form>
+        </form></Sheet>
         {habits.map((h) => <div key={h.id} className="card row between"><span><strong>{h.name}</strong> <small>{h.time_of_day}</small></span>
           <button className="link" onClick={async () => { if (window.confirm('Archive this habit? Its history is kept.')) { await db.from('habits').update({ archived: true }).eq('id', h.id); load() } }}>Archive</button></div>)}
       </>}
 
       {tab === 'Goals' && <>
-        <form className="card form" onSubmit={addGoal}>
+        <Sheet label="Add goal"><form className="card form" onSubmit={addGoal}>
           <input placeholder="New goal (e.g. Get fit)" value={gf.name} onChange={(e) => setGf({ ...gf, name: e.target.value })} />
           <textarea rows="2" placeholder="Why it matters (optional)" value={gf.description} onChange={(e) => setGf({ ...gf, description: e.target.value })} />
           <div className="row"><input type="date" value={gf.target_date} onChange={(e) => setGf({ ...gf, target_date: e.target.value })} /><button className="primary">Add goal</button></div>
-        </form>
+        </form></Sheet>
         {goals.length === 0 && <p className="empty">No goals yet. Add one, then link habits and tasks to it.</p>}
         {goals.map((g) => (
           <article key={g.id} className="card">
