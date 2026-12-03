@@ -117,3 +117,22 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:2.2rem}
  .seg button{flex:1;padding:.2rem .3rem;font-size:.8rem}
 }
 @media(min-width:761px){.fab{bottom:24px}.scrim{align-items:center}.sheet{border-radius:16px;border-bottom:2px solid var(--line)}}
+/* tactile tasks */
+.chk{position:relative;flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);background:var(--field)}
+.chk svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
+.chk.on{background:linear-gradient(#d9c8f8,#9a78d6 50%,#6b4a9e);border-color:#4a3272}
+.chk.on svg{stroke-dashoffset:0;transition:stroke-dashoffset .3s .1s}
+.struck{text-decoration:line-through;opacity:.6}
+.mini{padding:.3rem 0;border-top:1px solid var(--soft)}
+.fold summary{cursor:pointer;font-weight:600}
+.feel{font-size:.95rem;padding:.4rem .9rem}
+.spark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--accent);opacity:0;pointer-events:none;animation:spark .65s ease-out forwards}
+.spark:nth-child(even){background:var(--tang)}
+@keyframes spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-30px) scale(.2)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes strikeIn{to{background-size:100% 2px}}
+@keyframes slideOut{to{opacity:0;transform:translateX(14px)}}
+.task.celebrate{animation:slideOut .3s .7s forwards}
+.task.celebrate .chk{animation:pop .4s}
+.task.celebrate strong{text-decoration:none;opacity:1;background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0% 2px;animation:strikeIn .45s .3s forwards}
+@media(prefers-reduced-motion:reduce){.spark{display:none}.task.celebrate .chk{animation:none}}

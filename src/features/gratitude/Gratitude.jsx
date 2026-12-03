@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EditSheet from '../../components/EditSheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays } from '../../lib/habitStats'
@@ -17,6 +18,7 @@ export default function Gratitude() {
   const today = fmt(new Date())
   const [entries, setEntries] = useState([]), [moods, setMoods] = useState({})
   const [text, setText] = useState(''), [mood, setMood] = useState(''), [pi, setPi] = useState(null), [past, setPast] = useState(null)
+  const [ed, setEd] = useState(null)
 
   const load = async () => {
     const [e, m] = await Promise.all([
@@ -63,9 +65,12 @@ export default function Gratitude() {
           {es.map((e) => {
             const m = moods[e.mood_log_id]
             return <div key={e.id} className="card row between"><span>{e.body}{m && <span className="badge" style={{ background: COLOR[m.core], marginLeft: '.5rem' }}>{m.secondary || m.core}</span>}</span>
-              <button className="link" onClick={async () => { await db.from('gratitude_entries').delete().eq('id', e.id); load() }}>Delete</button></div>
+              <span className="row"><button className="link" onClick={() => setEd(e)}>Edit</button><button className="link" onClick={async () => { await db.from('gratitude_entries').delete().eq('id', e.id); load() }}>Delete</button></span></div>
           })}</div>
       ))}
+      {ed && <EditSheet title="Edit entry" onClose={() => setEd(null)} initial={{ body: ed.body }}
+        fields={[{ k: 'body', label: 'What are you grateful for?', type: 'textarea' }]}
+        onSave={async (v) => { if (v.body.trim()) await db.from('gratitude_entries').update({ body: v.body.trim() }).eq('id', ed.id); load(); setPast(null) }} />}
     </section>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EditSheet from '../../components/EditSheet'
 import Sheet from '../../components/Sheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
@@ -84,7 +85,7 @@ const Select = ({ value, onChange, children, ...r }) => <select value={value} on
 
 function Txns({ accounts, allAccounts, cats, txns, goals, label, load, today }) {
   const [f, setF] = useState({ kind: 'expense', amount: '', txn_date: today, account_id: '', to_account_id: '', category_id: '', goal_id: '', note: '' })
-  const [lim, setLim] = useState(40)
+  const [lim, setLim] = useState(40), [ed, setEd] = useState(null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const nm = (id) => allAccounts.find((a) => a.id === id)?.name || ''
   const opts = cats.filter((c) => c.kind === f.kind).sort((a, b) => label(a.id).localeCompare(label(b.id)))
@@ -122,10 +123,23 @@ function Txns({ accounts, allAccounts, cats, txns, goals, label, load, today }) 
         <span><strong>{t.note || label(t.category_id) || t.kind}</strong>
           <small className="meta"> {t.txn_date} · {nm(t.account_id)}{t.kind === 'transfer' ? ` → ${nm(t.to_account_id)}` : ''}{t.note && t.category_id ? ` · ${label(t.category_id)}` : ''}</small></span>
         <span className="row"><b className={`amt ${t.kind}`}>{t.kind === 'income' ? '+' : t.kind === 'expense' ? '−' : ''}{inr(t.amount)}</b>
-          <button className="link" onClick={async () => { await db.from('transactions').delete().eq('id', t.id); load() }}>Delete</button></span>
+          <button className="link" onClick={() => setEd(t)}>Edit</button><button className="link" onClick={async () => { await db.from('transactions').delete().eq('id', t.id); load() }}>Delete</button></span>
       </div>
     ))}
     {txns.length > lim && <button className="link" onClick={() => setLim(lim + 60)}>Show more</button>}
+    {ed && <EditSheet title={`Edit ${ed.kind}`} onClose={() => setEd(null)}
+      initial={{ txn_date: ed.txn_date, amount: ed.amount, note: ed.note || '', account_id: ed.account_id, to_account_id: ed.to_account_id || '', category_id: ed.category_id || '', goal_id: ed.goal_id || '' }}
+      fields={[
+        { k: 'amount', label: 'Amount (₹)', type: 'number' }, { k: 'txn_date', label: 'Date', type: 'date' }, { k: 'note', label: 'Note' },
+        { k: 'account_id', label: ed.kind === 'transfer' ? 'From account' : 'Account', type: 'select', options: allAccounts.map((a) => [a.id, a.name]) },
+        { k: 'to_account_id', label: 'To account', type: 'select', show: () => ed.kind === 'transfer', options: [['', '(none)'], ...allAccounts.map((a) => [a.id, a.name])] },
+        { k: 'category_id', label: 'Category', type: 'select', show: () => ['expense', 'income'].includes(ed.kind), options: [['', 'No category'], ...cats.filter((c) => c.kind === ed.kind).map((c) => [c.id, label(c.id)])] },
+        { k: 'goal_id', label: 'Goal', type: 'select', show: () => ed.kind === 'saving', options: [['', '(none)'], ...goals.map((g) => [g.id, g.name])] },
+      ]}
+      onSave={async (v) => { const amt = parseFloat(v.amount); if (!(amt > 0)) return
+        await db.from('transactions').update({ amount: amt, txn_date: v.txn_date || ed.txn_date, note: v.note.trim() || null, account_id: v.account_id,
+          to_account_id: ed.kind === 'transfer' ? v.to_account_id || null : null, category_id: ['expense', 'income'].includes(ed.kind) ? v.category_id || null : null,
+          goal_id: ed.kind === 'saving' ? v.goal_id || null : null }).eq('id', ed.id); load() }} />}
   </>
 }
 

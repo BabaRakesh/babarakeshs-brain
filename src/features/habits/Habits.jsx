@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Sheet from '../../components/Sheet'
+import EditSheet from '../../components/EditSheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone, stats, missedYesterday } from '../../lib/habitStats'
@@ -18,6 +19,7 @@ export default function Habits() {
   const [ws, setWs] = useState(weekStart(today))
   const [month, setMonth] = useState(today.slice(0, 7))
   const [f, setF] = useState(blank), [gf, setGf] = useState({ name: '', description: '', target_date: '' })
+  const [ed, setEd] = useState(null)
 
   const load = async () => {
     const [h, g, t, l, r] = await Promise.all([
@@ -128,7 +130,7 @@ export default function Habits() {
           </div>
           <button className="primary">Add habit</button>
         </form></Sheet>
-        {habits.map((h) => <div key={h.id} className="card row between"><span><strong>{h.name}</strong> <small>{h.time_of_day}</small></span>
+        {habits.map((h) => <div key={h.id} className="card row between"><span><strong>{h.name}</strong> <small>{h.time_of_day}</small> <button className="link" onClick={() => setEd({ type: 'habit', row: h })}>Edit</button></span>
           <button className="link" onClick={async () => { if (window.confirm('Archive this habit? Its history is kept.')) { await db.from('habits').update({ archived: true }).eq('id', h.id); load() } }}>Archive</button></div>)}
       </>}
 
@@ -141,7 +143,7 @@ export default function Habits() {
         {goals.length === 0 && <p className="empty">No goals yet. Add one, then link habits and tasks to it.</p>}
         {goals.map((g) => (
           <article key={g.id} className="card">
-            <div className="row between"><strong>{g.name}</strong>
+            <div className="row between"><span className="row"><strong>{g.name}</strong><button className="link" onClick={() => setEd({ type: 'goal', row: g })}>Edit</button></span>
               <button className="link" onClick={async () => { if (window.confirm('Delete this goal? Habits and tasks stay, unlinked.')) { await db.from('goals').delete().eq('id', g.id); load() } }}>Delete</button></div>
             {g.description && <p className="notes">{g.description}</p>}
             {g.target_date && <small className="meta">Target {g.target_date}</small>}
@@ -152,6 +154,19 @@ export default function Habits() {
       </>}
 
       {tab === 'Review' && <Review habits={habits} L={L} ws={ws} setWs={setWs} reviews={reviews} load={load} />}
+      {ed?.type === 'habit' && <EditSheet title="Edit habit" onClose={() => setEd(null)}
+        initial={{ name: ed.row.name, goal_id: ed.row.goal_id || '', time_of_day: ed.row.time_of_day, target_count: ed.row.target_count }}
+        fields={[
+          { k: 'name', label: 'Name' },
+          { k: 'goal_id', label: 'Goal', type: 'select', options: [['', 'No goal'], ...goals.map((g) => [g.id, g.name])] },
+          { k: 'time_of_day', label: 'Time of day', type: 'select', options: PARTS.map((p) => [p, p]) },
+          { k: 'target_count', label: 'Daily target', type: 'number', show: () => ed.row.kind === 'count' },
+        ]}
+        onSave={async (v) => { await db.from('habits').update({ name: v.name.trim() || ed.row.name, goal_id: v.goal_id || null, time_of_day: v.time_of_day, target_count: Math.max(1, +v.target_count || 1) }).eq('id', ed.row.id); load() }} />}
+      {ed?.type === 'goal' && <EditSheet title="Edit goal" onClose={() => setEd(null)}
+        initial={{ name: ed.row.name, description: ed.row.description || '', target_date: ed.row.target_date || '' }}
+        fields={[{ k: 'name', label: 'Name' }, { k: 'description', label: 'Why it matters', type: 'textarea' }, { k: 'target_date', label: 'Target date', type: 'date' }]}
+        onSave={async (v) => { await db.from('goals').update({ name: v.name.trim() || ed.row.name, description: v.description || null, target_date: v.target_date || null }).eq('id', ed.row.id); load() }} />}
     </section>
   )
 }

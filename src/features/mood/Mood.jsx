@@ -3,6 +3,7 @@ import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays, scheduled, isDone } from '../../lib/habitStats'
 import { WHEEL, COLOR } from './wheel'
+import EditSheet from '../../components/EditSheet'
 
 const arc = (a0, a1, r0, r1) => {
   const p = (r, a) => [r * Math.sin(a), -r * Math.cos(a)]
@@ -10,7 +11,7 @@ const arc = (a0, a1, r0, r1) => {
   const big = a1 - a0 > Math.PI ? 1 : 0
   return `M${x0} ${y0}A${r1} ${r1} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${big} 0 ${x3} ${y3}Z`
 }
-function Ring({ items, r0, r1, color, sel, pick }) {
+export function Ring({ items, r0, r1, color, sel, pick }) {
   const step = (2 * Math.PI) / items.length, r = (r0 + r1) / 2
   return items.map((it, i) => {
     const a0 = i * step + 0.01, a1 = (i + 1) * step - 0.01, m = (a0 + a1) / 2
@@ -35,6 +36,7 @@ export default function Mood() {
   const [logs, setLogs] = useState([]), [habits, setHabits] = useState([]), [H, setH] = useState({})
   const [p, setP] = useState({}), [energy, setEnergy] = useState(3), [note, setNote] = useState('')
   const [range, setRange] = useState(30), [month, setMonth] = useState(today.slice(0, 7))
+  const [ed, setEd] = useState(null)
 
   const load = async () => {
     const [m, h, hl] = await Promise.all([
@@ -105,7 +107,7 @@ export default function Mood() {
             <span><span className="dot" style={{ background: COLOR[l.core] }} /> {[l.core, l.secondary, l.tertiary].filter(Boolean).join(' › ')}
               <small className="meta"> · energy {l.energy} · {new Date(l.logged_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
               {l.note && <div className="notes">{l.note}</div>}</span>
-            <button className="link" onClick={async () => { await db.from('mood_logs').delete().eq('id', l.id); load() }}>Delete</button>
+            <span className="row"><button className="link" onClick={() => setEd(l)}>Edit</button><button className="link" onClick={async () => { await db.from('mood_logs').delete().eq('id', l.id); load() }}>Delete</button></span>
           </div>
         ))}
       </>}
@@ -136,6 +138,27 @@ export default function Mood() {
             {[['Most habits done (70%+)', hi], ['Fewer habits done', lo]].map(([n, g]) => <tr key={n}><td>{n}</td><td>{g.length}</td><td>{avg(g.flat())}</td><td>{top(g.flat())}</td></tr>)}</tbody></table>}
         <p className="meta">Patterns, not proof. Other things affect both mood and habits.</p>
       </>}
+
+      {ed && <EditSheet title="Edit mood" onClose={() => setEd(null)}
+        initial={{ core: ed.core, secondary: ed.secondary || '', tertiary: ed.tertiary || '', energy: ed.energy || '', note: ed.note || '' }}
+        fields={[
+          { k: 'core', label: 'Feeling', type: 'select', options: Object.keys(WHEEL).map((c) => [c, c]), resets: ['secondary', 'tertiary'] },
+          { k: 'secondary', label: 'More specific', type: 'select', resets: ['tertiary'], options: (f) => [['', '(none)'], ...Object.keys(WHEEL[f.core] || {}).map((c) => [c, c])] },
+          { k: 'tertiary', label: 'Most specific', type: 'select', options: (f) => [['', '(none)'], ...((WHEEL[f.core] || {})[f.secondary] || []).map((c) => [c, c])] },
+          { k: 'energy', label: 'Energy', type: 'select', options: [['', '(none)'], [1, '1 low'], [2, '2'], [3, '3'], [4, '4'], [5, '5 high']] },
+          { k: 'note', label: 'Note', type: 'textarea' },
+        ]}
+        onSave={async (v) => { await db.from('mood_logs').update({ core: v.core, secondary: v.secondary || null, tertiary: v.tertiary || null, energy: v.energy ? +v.energy : null, note: v.note.trim() || null }).eq('id', ed.id); load() }} />}
     </section>
+  )
+}
+
+export function Wheel({ p, setP }) {
+  return (
+    <svg viewBox="-200 -200 400 400" className="wheel" role="img" aria-label="Feeling wheel">
+      <Ring items={Object.keys(WHEEL)} r0={35} r1={90} color={(c) => COLOR[c]} sel={p.core} pick={(c) => setP({ core: c })} />
+      {p.core && <Ring items={Object.keys(WHEEL[p.core])} r0={90} r1={145} color={() => COLOR[p.core]} sel={p.sec} pick={(s) => setP({ core: p.core, sec: s })} />}
+      {p.sec && <Ring items={WHEEL[p.core][p.sec]} r0={145} r1={195} color={() => COLOR[p.core]} sel={p.ter} pick={(t) => setP({ ...p, ter: t })} />}
+    </svg>
   )
 }

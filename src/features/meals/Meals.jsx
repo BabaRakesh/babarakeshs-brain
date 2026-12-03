@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EditSheet from '../../components/EditSheet'
 import Sheet from '../../components/Sheet'
 import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
@@ -109,6 +110,7 @@ function AddFood({ foods, onAdd }) {
 }
 
 function Log({ date, setDate, logs, foods, T, loadLogs }) {
+  const [ed, setEd] = useState(null)
   const e = (k) => sumN(logs, k)
   return <>
     <div className="bar"><button className="chip" onClick={() => setDate(addDays(date, -1))}>‹</button><strong>{date}</strong><button className="chip" onClick={() => setDate(addDays(date, 1))}>›</button></div>
@@ -120,7 +122,21 @@ function Log({ date, setDate, logs, foods, T, loadLogs }) {
     <AddFood foods={foods} onAdd={async (row) => { await db.from('meal_logs').insert({ ...row, log_date: date }); loadLogs() }} />
     {MEALS.map((m) => { const rows = logs.filter((x) => x.meal === m); return rows.length > 0 && <div key={m}><h3 className="part">{m}</h3>
       {rows.map((x) => <div key={x.id} className="card row between"><span>{x.name}<small className="meta"> {amount(x.qty, x.serving_label)}</small></span>
-        <span className="row"><b>{Math.round(x.kcal)} kcal</b><button className="link" onClick={async () => { await db.from('meal_logs').delete().eq('id', x.id); loadLogs() }}>Delete</button></span></div>)}</div> })}
+        <span className="row"><b>{Math.round(x.kcal)} kcal</b><button className="link" onClick={() => setEd(x)}>Edit</button><button className="link" onClick={async () => { await db.from('meal_logs').delete().eq('id', x.id); loadLogs() }}>Delete</button></span></div>)}</div> })}
+    {ed && <EditSheet title="Edit food" onClose={() => setEd(null)}
+      initial={{ name: ed.name, meal: ed.meal, qty: ed.qty, ...Object.fromEntries(N.map((k) => [k, ed[k]])) }}
+      fields={[
+        { k: 'name', label: 'Food' }, { k: 'meal', label: 'Meal', type: 'select', options: MEALS.map((m) => [m, m]) },
+        { k: 'qty', label: `Amount (× ${ed.serving_label || 'serving'})`, type: 'number' },
+        ...N.map((k) => ({ k, label: k === 'kcal' ? 'Calories (kcal)' : `${k} (g)`, type: 'number' })),
+      ]}
+      onSave={async (v) => {
+        const qty = parseFloat(v.qty) > 0 ? parseFloat(v.qty) : +ed.qty
+        const typed = N.some((k) => r1(v[k]) !== r1(ed[k]))
+        const row = { name: v.name.trim() || ed.name, meal: v.meal, qty }
+        N.forEach((k) => (row[k] = typed ? r1(v[k]) : r1((+ed[k] / (+ed.qty || 1)) * qty)))  // changing only the amount rescales nutrition
+        await db.from('meal_logs').update(row).eq('id', ed.id); loadLogs()
+      }} />}
   </>
 }
 
