@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Sheet from '../../components/Sheet'
+import Icon from '../../components/Icon'
 import { supabase as db } from '../../supabase'
 import { fmt, nextDate } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone } from '../../lib/habitStats'
@@ -85,7 +86,7 @@ export default function Planner() {
   const days = span(from, to)
   const dots = {}
   const mark = (d, k) => d && (dots[d] ||= new Set()).add(k)
-  Object.keys(evBy).forEach((d) => mark(d, 'event'))
+  Object.entries(evBy).forEach(([d, es]) => es.some((e) => e.start.dateTime) && mark(d, 'event'))
   D.tasks.forEach((t) => mark(t.due_date, 'task'))
   D.plans.forEach((p) => mark(p.plan_date, 'meal'))
   D.tx.forEach((t) => mark(t.txn_date, 'money')); projected.forEach((p) => mark(p.date, 'money'))
@@ -143,9 +144,7 @@ export default function Planner() {
         <span className="row"><strong>{label}</strong>{sel !== today && <button className="chip" onClick={() => setSel(today)}>Today</button>}</span>
         <button className="chip" onClick={() => step(1)}>›</button></div>
 
-      {view !== 'day' && <div className={`cal ${view}`}>{MON.map((d) => <small key={d}>{d}</small>)}
-        {days.map((d) => <button key={d} className={`mday ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''} ${view === 'month' && d.slice(0, 7) !== sel.slice(0, 7) ? 'out' : ''}`} onClick={() => setSel(d)}>
-          <span>{+d.slice(8)}</span><span className="dots">{[...(dots[d] || [])].map((k) => <i key={k} style={{ background: DOT[k] }} />)}</span></button>)}</div>}
+      {view !== 'day' && <Cal days={days} sel={sel} setSel={setSel} today={today} view={view} events={events} evBy={evBy} dots={dots} />}
 
       {!CID ? <div className="card meta">Google Calendar isn't set up yet. Add your Google client ID to connect it (see the setup steps).</div>
         : !tok && <div className="card row between"><span className="meta">See your Google Calendar events here.</span><button className="chip on" onClick={connect}>Connect Google Calendar</button></div>}
@@ -164,7 +163,7 @@ export default function Planner() {
       <Sec title="Money" n={money.length}>{money.map((m) => <div key={m.k} className="row between"><span><i className="dotx" style={{ background: DOT.money }} /> {m.text}</span><b>{inr(m.amt)}</b></div>)}</Sec>
       <Sec title="Mood and gratitude" n={moods.length + grat.length}>
         {moods.map((m) => <div key={m.id} className="row"><i className="dotx" style={{ background: COLOR[m.core] }} /><span>{[m.core, m.secondary, m.tertiary].filter(Boolean).join(' › ')}</span></div>)}
-        {grat.map((g) => <div key={g.id} className="row"><span className="meta">🙏 {g.body}</span></div>)}</Sec>
+        {grat.map((g) => <div key={g.id} className="row"><span className="meta"><Icon name="heart" size={14} /> {g.body}</span></div>)}</Sec>
 
       <Sheet label="Add to this day">
         <div className="seg">{['Task', 'Event', 'Meal'].map((t) => <button key={t} type="button" className={addTab === t ? 'on' : ''} onClick={() => setAddTab(t)}>{t}</button>)}</div>
@@ -181,5 +180,42 @@ export default function Planner() {
           </form>)}
       </Sheet>
     </section>
+  )
+}
+
+// Month/week grid. All-day and multi-day events run across the days as bars, like Google Calendar.
+export function Cal({ days, sel, setSel, today, view, events, evBy, dots }) {
+  const weeks = []
+  for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
+  const out = (d) => view === 'month' && d.slice(0, 7) !== sel.slice(0, 7)
+  return (
+    <div className="cal">
+      <div className="cal-head">{MON.map((d) => <small key={d}>{d}</small>)}</div>
+      {weeks.map((week) => {
+        const ws = week[0], we = week[6]
+        const segs = events.filter((e) => e.start?.date).map((e) => ({ e, s: e.start.date, en: addDays(e.end.date, -1) }))
+          .filter((x) => x.s <= we && x.en >= ws)
+          .map((x) => ({ title: x.e.summary || '(no title)', c0: x.s < ws ? 0 : week.indexOf(x.s), c1: x.en > we ? 6 : week.indexOf(x.en), l: x.s < ws, r: x.en > we }))
+          .sort((a, b) => a.c0 - b.c0 || (b.c1 - b.c0) - (a.c1 - a.c0))
+        const ends = []
+        segs.forEach((g) => { let l = 0; while (ends[l] !== undefined && ends[l] >= g.c0) l++; ends[l] = g.c1; g.lane = l })
+        const n = Math.min(3, ends.length)
+        const more = week.map(() => 0)
+        segs.filter((g) => g.lane >= 3).forEach((g) => { for (let c = g.c0; c <= g.c1; c++) more[c]++ })
+        return (
+          <div key={ws} className="wk">
+            <div className="wk-hit">{week.map((d) => <button key={d} className={`${d === sel ? 'sel' : ''} ${out(d) ? 'out' : ''}`} onClick={() => setSel(d)} aria-label={d} />)}</div>
+            <div className="wk-body" style={{ '--n': n }}>
+              {week.map((d, i) => <span key={d} className={`wk-num ${d === today ? 'today' : ''} ${out(d) ? 'dim' : ''}`} style={{ gridColumn: i + 1, gridRow: 1 }}><b>{+d.slice(8)}</b></span>)}
+              {segs.filter((g) => g.lane < 3).map((g, i) => <span key={i} className={`wk-bar ${g.l ? 'cl' : ''} ${g.r ? 'cr' : ''}`} style={{ gridColumn: `${g.c0 + 1} / ${g.c1 + 2}`, gridRow: g.lane + 2 }}>{g.title}</span>)}
+              {week.map((d, i) => <div key={d} className="wk-timed" style={{ gridColumn: i + 1, gridRow: `${n + 2} / span 2` }}>
+                {(evBy[d] || []).filter((e) => e.start.dateTime).sort((x, y) => x.start.dateTime.localeCompare(y.start.dateTime)).slice(0, 2).map((e) => <span key={e.id}><i />{e.summary}</span>)}</div>)}
+              {week.map((d, i) => <span key={d} className="wk-dots" style={{ gridColumn: i + 1, gridRow: n + 4 }}>
+                {[...(dots[d] || [])].map((k) => <i key={k} className={k === 'event' ? 'ev' : ''} style={{ background: DOT[k] }} />)}{more[i] > 0 && <small>+{more[i]}</small>}</span>)}
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }

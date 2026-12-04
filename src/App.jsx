@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase as db } from './supabase'
+import Icon from './components/Icon'
 import Planner from './features/planner/Planner'
 import Tasks from './features/tasks/Tasks'
 import Habits from './features/habits/Habits'
@@ -10,15 +11,23 @@ import Meals from './features/meals/Meals'
 
 // Add new sections here. Ids in DOCK sit on the phone dock; the rest live under "More".
 const SECTIONS = [
-  { id: 'planner', label: 'Planner', icon: '📅', view: Planner },
-  { id: 'tasks', label: 'Tasks', icon: '✅', view: Tasks },
-  { id: 'habits', label: 'Habits', icon: '🌱', view: Habits },
-  { id: 'money', label: 'Money', icon: '💰', view: Money },
-  { id: 'gratitude', label: 'Gratitude', icon: '🙏', view: Gratitude },
-  { id: 'mood', label: 'Mood', icon: '🌈', view: Mood },
-  { id: 'meals', label: 'Meals & weight', icon: '🍎', view: Meals },
+  { id: 'planner', label: 'Planner', icon: 'calendar', view: Planner },
+  { id: 'tasks', label: 'Tasks', icon: 'tasks', view: Tasks },
+  { id: 'habits', label: 'Habits', icon: 'repeat', view: Habits },
+  { id: 'money', label: 'Money', icon: 'wallet', view: Money },
+  { id: 'gratitude', label: 'Gratitude', icon: 'heart', view: Gratitude },
+  { id: 'mood', label: 'Mood', icon: 'smile', view: Mood },
+  { id: 'meals', label: 'Meals & weight', icon: 'utensils', view: Meals },
 ]
 const DOCK = ['planner', 'tasks', 'habits', 'money']
+
+// colour logo on light, light-text logo on dark (swapped by CSS)
+const Logo = ({ className }) => (
+  <>
+    <img className={`${className} logo-l`} src="logo.svg" alt="brain" />
+    <img className={`${className} logo-d`} src="logo-dark.svg" alt="" />
+  </>
+)
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -44,40 +53,41 @@ export default function App() {
   if (!session)
     return (
       <main className="login">
-        <h1 className="brand">Babarakesh's Brain</h1>
-        <p>Everything about me, in one quiet place.</p>
-        <button className="primary" onClick={signIn}>Sign in with Google</button>
+        <Logo className="logo-xl" />
+        <h1>Babarakesh's Brain</h1>
+        <p>Everything about you, in one quiet place.</p>
+        <button className="primary" onClick={signIn}>Continue with Google</button>
       </main>
     )
 
   const Current = SECTIONS.find((s) => s.id === section).view
   const go = (id) => { setSection(id); setMore(false) }
   const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light')
+  const themeBtn = <button onClick={toggleTheme}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={20} /> {theme === 'light' ? 'Dark theme' : 'Light theme'}</button>
+  const outBtn = <button onClick={() => db.auth.signOut()}><Icon name="logout" size={20} /> Sign out</button>
   return (
     <div className="shell">
       <aside className="side">
-        <h1 className="brand">Babarakesh's Brain</h1>
-        {SECTIONS.map((s) => <button key={s.id} className={section === s.id ? 'on' : ''} onClick={() => go(s.id)}>{s.icon} {s.label}</button>)}
+        <Logo className="logo-s" />
+        {SECTIONS.map((s) => <button key={s.id} className={section === s.id ? 'on' : ''} onClick={() => go(s.id)}><Icon name={s.icon} size={20} /> {s.label}</button>)}
         <div className="spacer" />
-        <button onClick={toggleTheme}>{theme === 'light' ? '🌙 Dark theme' : '☀️ Light theme'}</button>
-        <button onClick={() => db.auth.signOut()}>Sign out</button>
+        {themeBtn}{outBtn}
       </aside>
 
       <main><Current key={section} /></main>
 
       <nav className="dock">
         {DOCK.map((id) => { const s = SECTIONS.find((x) => x.id === id); return (
-          <button key={id} className={section === id ? 'on' : ''} onClick={() => go(id)}><span>{s.icon}</span>{s.label}</button>) })}
-        <button className={!DOCK.includes(section) ? 'on' : ''} onClick={() => setMore(true)}><span>⋯</span>More</button>
+          <button key={id} className={section === id ? 'on' : ''} onClick={() => go(id)}><span className="ic"><Icon name={s.icon} size={22} /></span>{s.label}</button>) })}
+        <button className={!DOCK.includes(section) ? 'on' : ''} onClick={() => setMore(true)}><span className="ic"><Icon name="more" size={22} /></span>More</button>
       </nav>
 
       {more && (
         <div className="scrim" onClick={() => setMore(false)}>
           <div className="sheet menu" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-bar"><strong>More</strong><button className="link" onClick={() => setMore(false)}>Close</button></div>
-            {SECTIONS.filter((s) => !DOCK.includes(s.id)).map((s) => <button key={s.id} onClick={() => go(s.id)}>{s.icon} {s.label}</button>)}
-            <button onClick={toggleTheme}>{theme === 'light' ? '🌙 Dark theme' : '☀️ Light theme'}</button>
-            <button onClick={() => db.auth.signOut()}>Sign out</button>
+            {SECTIONS.filter((s) => !DOCK.includes(s.id)).map((s) => <button key={s.id} onClick={() => go(s.id)}><Icon name={s.icon} size={20} /> {s.label}</button>)}
+            {themeBtn}{outBtn}
           </div>
         </div>
       )}
