@@ -30,7 +30,7 @@ export default function Planner() {
   const [view, setView] = useState('week'), [sel, setSel] = useState(today)
   const [D, setD] = useState({ tasks: [], overdue: [], habits: [], hl: [], plans: [], tx: [], recs: [], moods: [], grat: [] })
   const [events, setEvents] = useState([]), [gmsg, setGmsg] = useState('')
-  const [tok, setTok] = useState(() => { try { const t = JSON.parse(sessionStorage.getItem('gtok') || 'null'); return t && t.exp > Date.now() ? t : null } catch { return null } })
+  const [tok, setTok] = useState(() => { try { const t = JSON.parse(localStorage.getItem('gtok') || 'null'); return t && t.exp > Date.now() ? t : null } catch { return null } })
   const [addTab, setAddTab] = useState('Task')
   const [af, setAf] = useState({ title: '', quadrant: 2, allDay: false, start: '09:00', end: '10:00', meal: 'lunch', kcal: '' })
 
@@ -58,22 +58,32 @@ export default function Planner() {
     const q = `singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(d0(from).toISOString())}&timeMax=${encodeURIComponent(d0(addDays(to, 1)).toISOString())}`
     const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${q}`, { headers: { Authorization: `Bearer ${tok.token}` } })
     const j = await res.json()
-    if (res.status === 401) { sessionStorage.removeItem('gtok'); setTok(null); setGmsg('Google connection expired. Tap connect to refresh it.'); return }
+    if (res.status === 401) { localStorage.removeItem('gtok'); setTok(null); setGmsg('Google connection expired. Tap connect to refresh it.'); return }
     if (!res.ok) { setGmsg(`Google Calendar said: ${j.error?.message || res.status}`); return }
     setGmsg(''); setEvents(j.items || [])
   }
   useEffect(() => { loadAll() }, [from, to])
   useEffect(() => { loadEvents() }, [from, to, tok])
 
+  const [email, setEmail] = useState(''), [wasOn, setWasOn] = useState(() => localStorage.getItem('gcal_ok') === '1')
+  useEffect(() => { db.auth.getUser().then(({ data }) => setEmail(data.user?.email || '')) }, [])
   const connect = () => {
     const g = window.google?.accounts?.oauth2
     if (!g) return setGmsg('Google sign-in is still loading. Try again in a moment.')
-    g.initTokenClient({ client_id: CID, scope: SCOPE, callback: (r) => {
+    g.initTokenClient({ client_id: CID, scope: SCOPE, hint: email || undefined, callback: (r) => {
       if (!r.access_token) return setGmsg('Google did not give access.')
       const t = { token: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000 }
-      sessionStorage.setItem('gtok', JSON.stringify(t)); setTok(t); setGmsg('')
+      localStorage.setItem('gtok', JSON.stringify(t)); localStorage.setItem('gcal_ok', '1'); setWasOn(true); setTok(t); setGmsg('')
     } }).requestAccessToken()
   }
+  const disconnect = () => { localStorage.removeItem('gtok'); localStorage.removeItem('gcal_ok'); setWasOn(false); setTok(null); setEvents([]); setGmsg('') }
+  // Already approved once but the hour is up: refresh quietly on your first tap (browsers need a tap to open Google's pop-up)
+  useEffect(() => {
+    if (!CID || tok || !wasOn) return
+    const go = () => { document.removeEventListener('pointerup', go); connect() }
+    document.addEventListener('pointerup', go)
+    return () => document.removeEventListener('pointerup', go)
+  }, [tok, wasOn, email])
 
   const L = Object.fromEntries(D.hl.map((x) => [x.habit_id + '|' + x.log_date, x]))
   const evBy = {}
@@ -147,7 +157,7 @@ export default function Planner() {
       {view !== 'day' && <Cal days={days} sel={sel} setSel={setSel} today={today} view={view} events={events} evBy={evBy} dots={dots} />}
 
       {!CID ? <div className="card meta">Google Calendar isn't set up yet. Add your Google client ID to connect it (see the setup steps).</div>
-        : !tok && <div className="card row between"><span className="meta">See your Google Calendar events here.</span><button className="chip on" onClick={connect}>Connect Google Calendar</button></div>}
+        : !tok && <div className="card row between"><span className="meta">{wasOn ? 'Google Calendar needs a quick refresh. Tap anywhere, or tap Reconnect.' : 'See your Google Calendar events here.'}</span><span className="row"><button className="chip on" onClick={connect}>{wasOn ? 'Reconnect' : 'Connect Google Calendar'}</button>{wasOn && <button className="link" onClick={disconnect}>Turn off</button>}</span></div>}
       {gmsg && <p className="late">{gmsg}</p>}
 
       <h3 className="part">{d0(sel).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}{sel === today ? ' (today)' : ''}</h3>
