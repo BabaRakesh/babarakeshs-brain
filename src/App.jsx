@@ -42,12 +42,16 @@ export default function App() {
 
   useEffect(() => {
     db.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = db.auth.onAuthStateChange((_e, s) => setSession(s))
+    const { data } = db.auth.onAuthStateChange((_e, s) => {
+      setSession(s)
+      // Right after Google sign-in, hand the long-lived Google login to the Edge Function (it keeps it safe on the server)
+      if (s?.provider_refresh_token) setTimeout(() => db.functions.invoke('gcal-token', { body: { action: 'store', refresh_token: s.provider_refresh_token } }), 0)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
   const signIn = () =>
-    db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } })
+    db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname, scopes: 'https://www.googleapis.com/auth/calendar.events', queryParams: { access_type: 'offline', prompt: 'consent' } } })
 
   if (session === undefined) return null
   if (!session)
