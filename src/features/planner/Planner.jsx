@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Sheet from '../../components/Sheet'
 import Icon from '../../components/Icon'
 import EditSheet from '../../components/EditSheet'
 import { DayCard, saveEntry } from '../rhythm/Rhythm'
 import { QuoteBlock } from '../quotes/quoteKit'
+import Hero, { PaperNote } from './Hero'
 import { supabase as db } from '../../supabase'
 import { fmt, nextDate } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone } from '../../lib/habitStats'
@@ -35,6 +36,7 @@ export default function Planner() {
   const [D, setD] = useState({ tasks: [], overdue: [], habits: [], hl: [], plans: [], tx: [], recs: [], moods: [], grat: [], entries: [] })
   const [events, setEvents] = useState([]), [gmsg, setGmsg] = useState('')
   const [tok, setTok] = useState(() => { try { const t = JSON.parse(localStorage.getItem('gtok') || 'null'); return t && t.exp > Date.now() ? t : null } catch { return null } })
+  const [ver, setVer] = useState(0), sw = useRef(null)
   const [edJ, setEdJ] = useState(false), [qSaved, setQSaved] = useState('')
   const [addTab, setAddTab] = useState('Task')
   const [af, setAf] = useState({ title: '', quadrant: 2, allDay: false, start: '09:00', end: '10:00', meal: 'lunch', kcal: '' })
@@ -57,7 +59,7 @@ export default function Planner() {
       db.from('daily_entries').select('*').gte('entry_date', from).lte('entry_date', to),
     ])
     const [tasks, overdue, habits, hl, plans, tx, recs, moods, grat, entries] = r.map((x) => x.data || [])
-    setD({ tasks, overdue, habits, hl, plans, tx, recs, moods, grat, entries })
+    setD({ tasks, overdue, habits, hl, plans, tx, recs, moods, grat, entries }); setVer((v) => v + 1)
   }
   const loadEvents = async () => {
     if (!tok) return setEvents([])
@@ -155,6 +157,9 @@ export default function Planner() {
   const label = view === 'month' ? d0(sel).toLocaleDateString('en', { month: 'long', year: 'numeric' })
     : view === 'week' ? `Week of ${d0(from).toLocaleDateString('en', { day: 'numeric', month: 'short' })}` : d0(sel).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'short' })
 
+  // swipe left/right to move between days, weeks and months
+  const swStart = (e) => { sw.current = e.target.closest?.('.scrim,.reader,.sheet,.celebrate-ov,.scroll') ? null : [e.touches[0].clientX, e.touches[0].clientY] }
+  const swEnd = (e) => { const s = sw.current; sw.current = null; if (!s) return; const dx = e.changedTouches[0].clientX - s[0], dy = e.changedTouches[0].clientY - s[1]; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1) }
   const ev = (evBy[sel] || []).slice().sort((a, b) => (a.start.dateTime ? 1 : 0) - (b.start.dateTime ? 1 : 0) || (a.start.dateTime || '').localeCompare(b.start.dateTime || ''))
   const tasks = [...(sel === today ? D.overdue : []), ...D.tasks.filter((t) => t.due_date === sel && t.status !== 'skipped')]
   const habits = D.habits.filter((h) => scheduled(h, sel) || h.schedule.type === 'weekly')
@@ -164,19 +169,20 @@ export default function Planner() {
   const entry = D.entries.find((e) => e.entry_date === sel)
   const empty = !entry && !ev.length && !tasks.length && !habits.length && !meals.length && !money.length && !moods.length && !grat.length
 
-  const Sec = ({ title, n, children }) => n > 0 && <><h3 className="part">{title}</h3><div className="card">{children}</div></>
+  const ICONS = { event: 'calendar', task: 'tasks', habit: 'repeat', meal: 'utensils', money: 'wallet', mood: 'smile', journal: 'pen' }
+  const Sec = ({ title, n, type, children }) => n > 0 && <><h3 className="part sec-h"><Icon name={ICONS[type]} size={14} /> {title}</h3><div className={`card agenda t-${type}`}>{children}</div></>
   const af_ = (k) => (e) => setAf({ ...af, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
   return (
-    <section>
+    <section onTouchStart={swStart} onTouchEnd={swEnd}>
       <header className="bar"><h2>Planner</h2>
         <div className="seg">{['day', 'week', 'month'].map((v) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div></header>
       <div className="bar"><button className="chip" onClick={() => step(-1)}>‹</button>
         <span className="row"><strong>{label}</strong>{sel !== today && <button className="chip" onClick={() => setSel(today)}>Today</button>}</span>
         <button className="chip" onClick={() => step(1)}>›</button></div>
 
+      <Hero today={today} ver={ver}><DayCard today={today} events={evBy[today] || []} onChange={loadAll} /></Hero>
       <QuoteBlock today={today} />
-      <DayCard today={today} events={evBy[today] || []} onChange={loadAll} />
       {view !== 'day' && <Cal days={days} sel={sel} setSel={setSel} today={today} view={view} events={events} evBy={evBy} dots={dots} />}
 
       {!CID ? <div className="card meta">Google Calendar isn't set up yet. Add your Google client ID to connect it (see the setup steps).</div>
@@ -185,25 +191,26 @@ export default function Planner() {
 
       <h3 className="part">{d0(sel).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}{sel === today ? ' (today)' : ''}</h3>
       {empty && <p className="empty">Nothing planned. Tap + to add something.</p>}
-      <Sec title="Calendar events" n={ev.length}>{ev.map((e) => <div key={e.id} className="row"><i className="dotx" style={{ background: DOT.event }} /><span>{e.summary || '(no title)'}</span><small className="meta">{time(e)}</small></div>)}</Sec>
-      <Sec title="Tasks" n={tasks.length}>{tasks.map((t) => <div key={t.id} className="row ag">
+      <Sec title="Calendar events" type="event" n={ev.length}>{ev.map((e) => <div key={e.id} className="row"><i className="dotx" style={{ background: DOT.event }} /><span>{e.summary || '(no title)'}</span><small className="meta">{time(e)}</small></div>)}</Sec>
+      <Sec title="Tasks" type="task" n={tasks.length}>{tasks.map((t) => <div key={t.id} className="row ag">
         <button className={`chk ${t.status === 'done' ? 'on' : ''}`} onClick={() => tickTask(t)} aria-label="Toggle done"><Tick /></button>
         <span className={t.status === 'done' ? 'struck' : ''}>{t.title}</span>{t.due_date < today && t.status !== 'done' && <small className="late">overdue</small>}</div>)}</Sec>
-      <Sec title="Habits" n={habits.length}>{habits.map((h) => { const l = L[h.id + '|' + sel]; return <div key={h.id} className="row ag">
+      <Sec title="Habits" type="habit" n={habits.length}>{habits.map((h) => { const l = L[h.id + '|' + sel]; return <div key={h.id} className="row ag">
         <button className={`chk ${isDone(h, l) ? 'on' : ''}`} onClick={() => tickHabit(h)} aria-label="Toggle done"><Tick /></button>
         <span className={isDone(h, l) ? 'struck' : ''}>{h.name}</span>{h.kind === 'count' && <small className="meta">{l?.count || 0}/{h.target_count}</small>}</div> })}</Sec>
-      <Sec title="Planned meals" n={meals.length}>{meals.map((p) => <div key={p.id} className="row between"><span><i className="dotx" style={{ background: DOT.meal }} /> {p.meal}: {p.name}</span><small className="meta">{Math.round(p.kcal)} kcal{p.done ? ' · logged' : ''}</small></div>)}</Sec>
-      <Sec title="Money" n={money.length}>{money.map((m) => <div key={m.k} className="row between"><span><i className="dotx" style={{ background: DOT.money }} /> {m.text}</span><b>{inr(m.amt)}</b></div>)}</Sec>
-      <Sec title="Mood and gratitude" n={moods.length + grat.length}>
+      <Sec title="Planned meals" type="meal" n={meals.length}>{meals.map((p) => <div key={p.id} className="row between"><span><i className="dotx" style={{ background: DOT.meal }} /> {p.meal}: {p.name}</span><small className="meta">{Math.round(p.kcal)} kcal{p.done ? ' · logged' : ''}</small></div>)}</Sec>
+      <Sec title="Money" type="money" n={money.length}>{money.map((m) => <div key={m.k} className="row between"><span><i className="dotx" style={{ background: DOT.money }} /> {m.text}</span><b>{inr(m.amt)}</b></div>)}</Sec>
+      <Sec title="Mood and gratitude" type="mood" n={moods.length + grat.length}>
         {moods.map((m) => <div key={m.id} className="row"><i className="dotx" style={{ background: COLOR[m.core] }} /><span>{[m.core, m.secondary, m.tertiary].filter(Boolean).join(' › ')}</span></div>)}
         {grat.map((g) => <div key={g.id} className="row"><span className="meta"><Icon name="heart" size={14} /> {g.body}</span></div>)}</Sec>
 
-      <Sec title="Journal" n={entry ? 1 : 0}>
+      <Sec title="Journal" type="journal" n={entry && (entry.intention || entry.highlight || entry.rating) ? 1 : 0}>
         {entry?.intention && <span className="meta">Intention: {entry.intention}</span>}
         {entry?.highlight && <span className="row"><strong>{entry.highlight}</strong><button className="link" onClick={async () => { await db.from('quotes').insert({ text: entry.highlight, source: 'My journal' }); setQSaved(sel) }}>{qSaved === sel ? 'Saved' : 'Save as quote'}</button></span>}
         {entry?.rating && <small className="meta">Day rated {entry.rating} of 5</small>}
-        {entry?.journal && <p className="notes" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{entry.journal}</p>}</Sec>
-      <button className="link" onClick={() => setEdJ(true)}>{entry?.journal || entry?.highlight ? 'Edit journal' : 'Write about this day'}</button>
+        </Sec>
+      <PaperNote key={sel} date={sel} entry={entry} />
+      <button className="link" onClick={() => setEdJ(true)}>Edit highlight and rating</button>
       {edJ && <EditSheet title="Journal" onClose={() => setEdJ(false)}
         initial={{ intention: entry?.intention || '', highlight: entry?.highlight || '', rating: entry?.rating || '', journal: entry?.journal || '' }}
         fields={[{ k: 'intention', label: 'Intention' }, { k: 'highlight', label: 'Highlight of the day' },

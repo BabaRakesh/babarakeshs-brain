@@ -5,7 +5,7 @@ import { supabase as db } from '../../supabase'
 import { fmt } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone, stats, missedYesterday } from '../../lib/habitStats'
 
-const TABS = ['Today', 'Week', 'Month', 'Habits', 'Goals', 'Review']
+const TABS = ['Today', 'Week', 'Month', 'Habits', 'Review']
 const PARTS = ['morning', 'afternoon', 'evening', 'anytime']
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const MON = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
@@ -133,8 +133,6 @@ export default function Habits() {
         {habits.map((h) => <div key={h.id} className="card row between"><span><strong>{h.name}</strong> <small>{h.time_of_day}</small> <button className="link" onClick={() => setEd({ type: 'habit', row: h })}>Edit</button></span>
           <button className="link" onClick={async () => { if (window.confirm('Archive this habit? Its history is kept.')) { await db.from('habits').update({ archived: true }).eq('id', h.id); load() } }}>Archive</button></div>)}
       </>}
-
-      {tab === 'Goals' && <div className="card"><strong>Goals have their own page now</strong><p className="notes">Open More, then Goals, to see progress, milestones, savings and activity for each goal. Habits you link to a goal still count towards it.</p></div>}
 
       {tab === 'Review' && <Review habits={habits} L={L} ws={ws} setWs={setWs} reviews={reviews} load={load} />}
       {ed?.type === 'habit' && <EditSheet title="Edit habit" onClose={() => setEd(null)}

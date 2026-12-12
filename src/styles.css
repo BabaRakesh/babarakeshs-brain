@@ -227,3 +227,41 @@ details.fold summary{cursor:pointer;font-weight:600}
 .burst i{position:absolute;width:9px;height:9px;margin:-4px;border-radius:50%;animation:burst 1.1s ease-out forwards}
 @keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d) - 60px)) scale(.3)}}
 @media(prefers-reduced-motion:reduce){.burst{display:none}}
+/* planner: personal header */
+.hero{border-radius:20px;padding:1.1rem 1.1rem .9rem;margin-bottom:1rem;color:var(--hero-ink);display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;box-shadow:0 8px 24px rgba(40,20,70,.14)}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+.hero-date{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.hero-hi{font-family:Outfit,sans-serif;font-size:1.6rem;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:.2rem}
+.hero-btn{color:inherit;opacity:.8;padding:.3rem}
+.hero-mid{display:flex;align-items:center;gap:.9rem}
+.ring{position:relative;width:62px;height:62px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:.8rem;font-weight:600}
+.hero-sum{display:flex;gap:.35rem;flex-wrap:wrap;flex:1}
+.hero-sum span{font-size:.78rem;padding:.15rem .6rem;border-radius:99px;background:color-mix(in srgb,var(--hero-ink) 14%,transparent);display:inline-flex;align-items:center}
+.hero-wx{display:flex;align-items:center;gap:.45rem;font-size:.88rem}
+.hero-wx small{opacity:.7}
+.hero .card{background:color-mix(in srgb,var(--hero-ink) 12%,transparent);border:0;box-shadow:none;margin:0}
+.hero .meta,.hero .link,.hero .part{color:color-mix(in srgb,var(--hero-ink) 72%,transparent)}
+.hero .chk{border-color:color-mix(in srgb,var(--hero-ink) 65%,transparent);background:transparent}
+.hero .chk.on{background:var(--hero-ink);border-color:var(--hero-ink)}
+.hero .chk svg{stroke:var(--hero-inv)}
+.hero .day-card{background:color-mix(in srgb,var(--hero-ink) 16%,transparent)}
+.hero .day-card .ic{background:var(--hero-ink);color:var(--hero-inv)}
+.hero .day-card b{color:var(--hero-ink)}
+.hero .quote{color:var(--hero-ink)}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.sw{display:grid;gap:.3rem;justify-items:center;font-size:.75rem;color:var(--mute);padding:.4rem;border-radius:12px;border:2px solid transparent}
+.sw i{width:100%;height:44px;border-radius:10px}
+.sw.on{border-color:var(--accent);color:var(--ink)}
+/* planner: colour-coded agenda */
+.sec-h{display:flex;align-items:center;gap:.4rem}
+.agenda{border-left:4px solid var(--c)}
+.t-event{--c:var(--event)}.t-task{--c:var(--accent)}.t-habit{--c:var(--mint)}.t-meal{--c:var(--tang)}.t-money{--c:#f4b740}.t-mood{--c:var(--q1)}.t-journal{--c:var(--q4)}
+/* MUJI-style ruled page */
+.paper{background:#fbfaf6;border:1px solid var(--line);border-radius:6px;padding:.9rem 1.15rem 1.2rem;margin:1rem 0}
+[data-theme=dark] .paper{background:#1d1a29}
+.paper-h{display:flex;justify-content:space-between;align-items:baseline;font-size:.66rem;letter-spacing:.16em;color:var(--mute);padding-bottom:.55rem;border-bottom:1px solid var(--line2)}
+.paper-s{display:inline-block;min-width:3.2rem;margin-left:.6rem;font-style:normal;letter-spacing:.05em;opacity:.7;text-align:right}
+.paper textarea{display:block;width:100%;border:0;box-shadow:none;border-radius:0;padding:0;resize:none;min-height:270px;line-height:30px;background:repeating-linear-gradient(transparent 0 29px,var(--line2) 29px 30px);background-attachment:local;font-size:.95rem}
+.paper textarea:focus{outline:none;border:0}
