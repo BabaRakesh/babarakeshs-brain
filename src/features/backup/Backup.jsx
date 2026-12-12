@@ -7,7 +7,7 @@ import { makeZip } from '../../lib/zip'
 // Dependency order matters for restoring (parents before the rows that point at them).
 // The Google login (google_tokens) is deliberately never included.
 const TABLES = ['goals', 'tags', 'accounts', 'categories', 'foods', 'habits', 'recurring', 'tasks', 'mood_logs', 'gratitude_entries', 'habit_logs',
-  'weekly_reviews', 'daily_entries', 'transactions', 'budgets', 'meal_logs', 'meal_plans', 'weights', 'measurements', 'body_profile']
+  'weekly_reviews', 'quotes', 'daily_entries', 'transactions', 'budgets', 'meal_logs', 'meal_plans', 'weights', 'measurements', 'body_profile']
 const CONFLICT = { body_profile: 'user_id', weights: 'user_id,log_date', habit_logs: 'habit_id,log_date', budgets: 'user_id,category_id', daily_entries: 'user_id,entry_date' }
 const pk = (t) => (t === 'body_profile' ? 'user_id' : 'id')
 

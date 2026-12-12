@@ -3,6 +3,7 @@ import Sheet from '../../components/Sheet'
 import Icon from '../../components/Icon'
 import EditSheet from '../../components/EditSheet'
 import { DayCard, saveEntry } from '../rhythm/Rhythm'
+import { QuoteBlock } from '../quotes/quoteKit'
 import { supabase as db } from '../../supabase'
 import { fmt, nextDate } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone } from '../../lib/habitStats'
@@ -34,7 +35,7 @@ export default function Planner() {
   const [D, setD] = useState({ tasks: [], overdue: [], habits: [], hl: [], plans: [], tx: [], recs: [], moods: [], grat: [], entries: [] })
   const [events, setEvents] = useState([]), [gmsg, setGmsg] = useState('')
   const [tok, setTok] = useState(() => { try { const t = JSON.parse(localStorage.getItem('gtok') || 'null'); return t && t.exp > Date.now() ? t : null } catch { return null } })
-  const [edJ, setEdJ] = useState(false)
+  const [edJ, setEdJ] = useState(false), [qSaved, setQSaved] = useState('')
   const [addTab, setAddTab] = useState('Task')
   const [af, setAf] = useState({ title: '', quadrant: 2, allDay: false, start: '09:00', end: '10:00', meal: 'lunch', kcal: '' })
 
@@ -174,6 +175,7 @@ export default function Planner() {
         <span className="row"><strong>{label}</strong>{sel !== today && <button className="chip" onClick={() => setSel(today)}>Today</button>}</span>
         <button className="chip" onClick={() => step(1)}>›</button></div>
 
+      <QuoteBlock today={today} />
       <DayCard today={today} events={evBy[today] || []} onChange={loadAll} />
       {view !== 'day' && <Cal days={days} sel={sel} setSel={setSel} today={today} view={view} events={events} evBy={evBy} dots={dots} />}
 
@@ -198,7 +200,7 @@ export default function Planner() {
 
       <Sec title="Journal" n={entry ? 1 : 0}>
         {entry?.intention && <span className="meta">Intention: {entry.intention}</span>}
-        {entry?.highlight && <strong>{entry.highlight}</strong>}
+        {entry?.highlight && <span className="row"><strong>{entry.highlight}</strong><button className="link" onClick={async () => { await db.from('quotes').insert({ text: entry.highlight, source: 'My journal' }); setQSaved(sel) }}>{qSaved === sel ? 'Saved' : 'Save as quote'}</button></span>}
         {entry?.rating && <small className="meta">Day rated {entry.rating} of 5</small>}
         {entry?.journal && <p className="notes" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{entry.journal}</p>}</Sec>
       <button className="link" onClick={() => setEdJ(true)}>{entry?.journal || entry?.highlight ? 'Edit journal' : 'Write about this day'}</button>

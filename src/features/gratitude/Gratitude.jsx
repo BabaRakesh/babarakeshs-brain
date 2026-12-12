@@ -18,7 +18,7 @@ export default function Gratitude() {
   const today = fmt(new Date())
   const [entries, setEntries] = useState([]), [moods, setMoods] = useState({})
   const [text, setText] = useState(''), [mood, setMood] = useState(''), [pi, setPi] = useState(null), [past, setPast] = useState(null)
-  const [ed, setEd] = useState(null)
+  const [ed, setEd] = useState(null), [saved, setSaved] = useState([])
 
   const load = async () => {
     const [e, m] = await Promise.all([
@@ -65,7 +65,7 @@ export default function Gratitude() {
           {es.map((e) => {
             const m = moods[e.mood_log_id]
             return <div key={e.id} className="card row between"><span>{e.body}{m && <span className="badge" style={{ background: COLOR[m.core], marginLeft: '.5rem' }}>{m.secondary || m.core}</span>}</span>
-              <span className="row"><button className="link" onClick={() => setEd(e)}>Edit</button><button className="link" onClick={async () => { await db.from('gratitude_entries').delete().eq('id', e.id); load() }}>Delete</button></span></div>
+              <span className="row"><button className="link" onClick={() => setEd(e)}>Edit</button><button className="link" onClick={async () => { await db.from('quotes').insert({ text: e.body, source: 'My gratitude' }); setSaved([...saved, e.id]) }}>{saved.includes(e.id) ? 'Saved' : 'Save as quote'}</button><button className="link" onClick={async () => { await db.from('gratitude_entries').delete().eq('id', e.id); load() }}>Delete</button></span></div>
           })}</div>
       ))}
       {ed && <EditSheet title="Edit entry" onClose={() => setEd(null)} initial={{ body: ed.body }}

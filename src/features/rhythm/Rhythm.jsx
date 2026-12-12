@@ -4,6 +4,7 @@ import { fmt, nextDate } from '../../lib/dates'
 import { addDays, scheduled, isDone } from '../../lib/habitStats'
 import { WHEEL, COLOR } from '../mood/wheel'
 import Icon from '../../components/Icon'
+import { quoteOfDay } from '../quotes/quoteKit'
 
 // Placeholder lines (proverbs) until your own quote collection arrives
 const QUOTES = ['A journey of a thousand miles begins with a single step.', 'Well begun is half done.', 'Fall seven times, stand up eight.',
@@ -98,7 +99,8 @@ function MoodStep({ today, kind, foot }) {
 }
 
 function Glance({ today, events, foot }) {
-  const [habits, setHabits] = useState([]), [tasks, setTasks] = useState([]), [mem, setMem] = useState([])
+  const [habits, setHabits] = useState([]), [tasks, setTasks] = useState([]), [mem, setMem] = useState([]), [qd, setQd] = useState(null)
+  useEffect(() => { quoteOfDay(today).then(setQd) }, [])
   useEffect(() => { (async () => {
     const d = new Date(today + 'T00:00:00')
     const mAgo = fmt(new Date(d.getFullYear(), d.getMonth() - 1, d.getDate())), yAgo = fmt(new Date(d.getFullYear() - 1, d.getMonth(), d.getDate()))
@@ -112,7 +114,7 @@ function Glance({ today, events, foot }) {
   })() }, [])
   const doy = Math.floor((new Date(today + 'T00:00:00') - new Date(new Date(today).getFullYear(), 0, 0)) / 864e5)
   return <><h3>Your day at a glance</h3>
-    <p className="quote">{QUOTES[doy % QUOTES.length]}</p>
+    <p className="quote">{qd ? qd.text : QUOTES[doy % QUOTES.length]}</p>{qd?.author && <small className="meta">{qd.author}</small>}
     <div className="card"><span className="meta">{habits.length} habits today{habits.length ? `: ${habits.slice(0, 4).map((h) => h.name).join(', ')}${habits.length > 4 ? '…' : ''}` : ''}</span>
       <span className="meta">{tasks.length} tasks due{tasks.length ? `: ${tasks.slice(0, 3).map((t) => t.title).join(', ')}${tasks.length > 3 ? '…' : ''}` : ''}</span>
       {events.slice(0, 4).map((e) => <span key={e.id} className="meta">{e.start?.dateTime ? new Date(e.start.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'All day'} · {e.summary}</span>)}</div>
