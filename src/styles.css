@@ -167,3 +167,15 @@ details.fold summary{cursor:pointer;font-weight:600}
 @media(min-width:761px){.fab{bottom:24px}.scrim{align-items:center}.sheet{border-radius:20px}}
 
 @media(min-width:761px){.wk-dots .ev{display:none}}
+/* daily rhythm */
+.day-card{display:flex;align-items:center;gap:.9rem;text-align:left;width:100%;background:linear-gradient(135deg,var(--accent-soft),var(--panel))}
+.day-card .ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--accent);color:var(--accent-ink);flex:none}
+.day-card .t{display:grid;flex:1}
+.day-card b{color:var(--accent);font-size:.9rem}
+.steps{display:flex;gap:6px}.steps i{flex:1;height:4px;border-radius:99px;background:var(--soft)}.steps i.on{background:var(--accent)}
+.flow h3{font-size:1.3rem;font-weight:600;letter-spacing:-.01em}
+.flow textarea{min-height:5rem}
+.foot{margin-top:.4rem}
+.pickd{outline:2px solid var(--ink);outline-offset:1px}
+.pickl{display:grid;gap:.45rem;max-height:40dvh;overflow:auto}
+.quote{font-family:Outfit,sans-serif;font-size:1.1rem;line-height:1.4;margin:0}

@@ -8,6 +8,7 @@ import Gratitude from './features/gratitude/Gratitude'
 import Mood from './features/mood/Mood'
 import Money from './features/money/Money'
 import Meals from './features/meals/Meals'
+import Backup from './features/backup/Backup'
 
 // Add new sections here. Ids in DOCK sit on the phone dock; the rest live under "More".
 const SECTIONS = [
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: 'gratitude', label: 'Gratitude', icon: 'heart', view: Gratitude },
   { id: 'mood', label: 'Mood', icon: 'smile', view: Mood },
   { id: 'meals', label: 'Meals & weight', icon: 'utensils', view: Meals },
+  { id: 'backup', label: 'Backup', icon: 'download', view: Backup },
 ]
 const DOCK = ['planner', 'tasks', 'habits', 'money']
 

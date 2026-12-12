@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Sheet from '../../components/Sheet'
 import Icon from '../../components/Icon'
+import EditSheet from '../../components/EditSheet'
+import { DayCard, saveEntry } from '../rhythm/Rhythm'
 import { supabase as db } from '../../supabase'
 import { fmt, nextDate } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone } from '../../lib/habitStats'
@@ -29,9 +31,10 @@ const Tick = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l
 export default function Planner() {
   const today = fmt(new Date())
   const [view, setView] = useState('week'), [sel, setSel] = useState(today)
-  const [D, setD] = useState({ tasks: [], overdue: [], habits: [], hl: [], plans: [], tx: [], recs: [], moods: [], grat: [] })
+  const [D, setD] = useState({ tasks: [], overdue: [], habits: [], hl: [], plans: [], tx: [], recs: [], moods: [], grat: [], entries: [] })
   const [events, setEvents] = useState([]), [gmsg, setGmsg] = useState('')
   const [tok, setTok] = useState(() => { try { const t = JSON.parse(localStorage.getItem('gtok') || 'null'); return t && t.exp > Date.now() ? t : null } catch { return null } })
+  const [edJ, setEdJ] = useState(false)
   const [addTab, setAddTab] = useState('Task')
   const [af, setAf] = useState({ title: '', quadrant: 2, allDay: false, start: '09:00', end: '10:00', meal: 'lunch', kcal: '' })
 
@@ -50,9 +53,10 @@ export default function Planner() {
       db.from('recurring').select('*').eq('active', true),
       db.from('mood_logs').select('*').gte('log_date', from).lte('log_date', to).order('logged_at'),
       db.from('gratitude_entries').select('*').gte('log_date', from).lte('log_date', to).order('logged_at'),
+      db.from('daily_entries').select('*').gte('entry_date', from).lte('entry_date', to),
     ])
-    const [tasks, overdue, habits, hl, plans, tx, recs, moods, grat] = r.map((x) => x.data || [])
-    setD({ tasks, overdue, habits, hl, plans, tx, recs, moods, grat })
+    const [tasks, overdue, habits, hl, plans, tx, recs, moods, grat, entries] = r.map((x) => x.data || [])
+    setD({ tasks, overdue, habits, hl, plans, tx, recs, moods, grat, entries })
   }
   const loadEvents = async () => {
     if (!tok) return setEvents([])
@@ -115,7 +119,7 @@ export default function Planner() {
   D.tasks.forEach((t) => mark(t.due_date, 'task'))
   D.plans.forEach((p) => mark(p.plan_date, 'meal'))
   D.tx.forEach((t) => mark(t.txn_date, 'money')); projected.forEach((p) => mark(p.date, 'money'))
-  D.moods.forEach((m) => mark(m.log_date, 'mood')); D.grat.forEach((g) => mark(g.log_date, 'mood'))
+  D.moods.forEach((m) => mark(m.log_date, 'mood')); D.grat.forEach((g) => mark(g.log_date, 'mood')); D.entries.forEach((e) => mark(e.entry_date, 'mood'))
   days.forEach((d) => { if (D.habits.some((h) => scheduled(h, d))) mark(d, 'habit') })
 
   const tickTask = async (t) => {
@@ -156,7 +160,8 @@ export default function Planner() {
   const meals = D.plans.filter((p) => p.plan_date === sel)
   const money = [...D.tx.filter((t) => t.txn_date === sel).map((t) => ({ k: t.id, text: `${t.note || t.kind}`, amt: t.amount })), ...projected.filter((p) => p.date === sel).map((p) => ({ k: p.r.id + p.date, text: `${p.r.note || 'Recurring'} (due)`, amt: p.r.amount }))]
   const moods = D.moods.filter((m) => m.log_date === sel), grat = D.grat.filter((g) => g.log_date === sel)
-  const empty = !ev.length && !tasks.length && !habits.length && !meals.length && !money.length && !moods.length && !grat.length
+  const entry = D.entries.find((e) => e.entry_date === sel)
+  const empty = !entry && !ev.length && !tasks.length && !habits.length && !meals.length && !money.length && !moods.length && !grat.length
 
   const Sec = ({ title, n, children }) => n > 0 && <><h3 className="part">{title}</h3><div className="card">{children}</div></>
   const af_ = (k) => (e) => setAf({ ...af, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -169,6 +174,7 @@ export default function Planner() {
         <span className="row"><strong>{label}</strong>{sel !== today && <button className="chip" onClick={() => setSel(today)}>Today</button>}</span>
         <button className="chip" onClick={() => step(1)}>›</button></div>
 
+      <DayCard today={today} events={evBy[today] || []} onChange={loadAll} />
       {view !== 'day' && <Cal days={days} sel={sel} setSel={setSel} today={today} view={view} events={events} evBy={evBy} dots={dots} />}
 
       {!CID ? <div className="card meta">Google Calendar isn't set up yet. Add your Google client ID to connect it (see the setup steps).</div>
@@ -190,6 +196,18 @@ export default function Planner() {
         {moods.map((m) => <div key={m.id} className="row"><i className="dotx" style={{ background: COLOR[m.core] }} /><span>{[m.core, m.secondary, m.tertiary].filter(Boolean).join(' › ')}</span></div>)}
         {grat.map((g) => <div key={g.id} className="row"><span className="meta"><Icon name="heart" size={14} /> {g.body}</span></div>)}</Sec>
 
+      <Sec title="Journal" n={entry ? 1 : 0}>
+        {entry?.intention && <span className="meta">Intention: {entry.intention}</span>}
+        {entry?.highlight && <strong>{entry.highlight}</strong>}
+        {entry?.rating && <small className="meta">Day rated {entry.rating} of 5</small>}
+        {entry?.journal && <p className="notes" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{entry.journal}</p>}</Sec>
+      <button className="link" onClick={() => setEdJ(true)}>{entry?.journal || entry?.highlight ? 'Edit journal' : 'Write about this day'}</button>
+      {edJ && <EditSheet title="Journal" onClose={() => setEdJ(false)}
+        initial={{ intention: entry?.intention || '', highlight: entry?.highlight || '', rating: entry?.rating || '', journal: entry?.journal || '' }}
+        fields={[{ k: 'intention', label: 'Intention' }, { k: 'highlight', label: 'Highlight of the day' },
+          { k: 'rating', label: 'Rate the day', type: 'select', options: [['', '(none)'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
+          { k: 'journal', label: 'Journal', type: 'textarea' }]}
+        onSave={async (v) => { await saveEntry(sel, { intention: v.intention.trim() || null, highlight: v.highlight.trim() || null, rating: v.rating ? +v.rating : null, journal: v.journal.trim() || null }); loadAll() }} />}
       <Sheet label="Add to this day">
         <div className="seg">{['Task', 'Event', 'Meal'].map((t) => <button key={t} type="button" className={addTab === t ? 'on' : ''} onClick={() => setAddTab(t)}>{t}</button>)}</div>
         <small className="meta">For {d0(sel).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
