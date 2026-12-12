@@ -10,6 +10,7 @@ import Money from './features/money/Money'
 import Meals from './features/meals/Meals'
 import Backup from './features/backup/Backup'
 import Quotes from './features/quotes/Quotes'
+import Goals from './features/goals/Goals'
 import { QuoteSplash } from './features/quotes/quoteKit'
 
 // Add new sections here. Ids in DOCK sit on the phone dock; the rest live under "More".
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: 'tasks', label: 'Tasks', icon: 'tasks', view: Tasks },
   { id: 'habits', label: 'Habits', icon: 'repeat', view: Habits },
   { id: 'money', label: 'Money', icon: 'wallet', view: Money },
+  { id: 'goals', label: 'Goals', icon: 'target', view: Goals },
   { id: 'gratitude', label: 'Gratitude', icon: 'heart', view: Gratitude },
   { id: 'mood', label: 'Mood', icon: 'smile', view: Mood },
   { id: 'meals', label: 'Meals & weight', icon: 'utensils', view: Meals },

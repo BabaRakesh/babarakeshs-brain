@@ -134,24 +134,7 @@ export default function Habits() {
           <button className="link" onClick={async () => { if (window.confirm('Archive this habit? Its history is kept.')) { await db.from('habits').update({ archived: true }).eq('id', h.id); load() } }}>Archive</button></div>)}
       </>}
 
-      {tab === 'Goals' && <>
-        <Sheet label="Add goal"><form className="card form" onSubmit={addGoal}>
-          <input placeholder="New goal (e.g. Get fit)" value={gf.name} onChange={(e) => setGf({ ...gf, name: e.target.value })} />
-          <textarea rows="2" placeholder="Why it matters (optional)" value={gf.description} onChange={(e) => setGf({ ...gf, description: e.target.value })} />
-          <div className="row"><input type="date" value={gf.target_date} onChange={(e) => setGf({ ...gf, target_date: e.target.value })} /><button className="primary">Add goal</button></div>
-        </form></Sheet>
-        {goals.length === 0 && <p className="empty">No goals yet. Add one, then link habits and tasks to it.</p>}
-        {goals.map((g) => (
-          <article key={g.id} className="card">
-            <div className="row between"><span className="row"><strong>{g.name}</strong><button className="link" onClick={() => setEd({ type: 'goal', row: g })}>Edit</button></span>
-              <button className="link" onClick={async () => { if (window.confirm('Delete this goal? Habits and tasks stay, unlinked.')) { await db.from('goals').delete().eq('id', g.id); load() } }}>Delete</button></div>
-            {g.description && <p className="notes">{g.description}</p>}
-            {g.target_date && <small className="meta">Target {g.target_date}</small>}
-            {habits.filter((h) => h.goal_id === g.id).map((h) => <div key={h.id} className="meta">Habit: {h.name}</div>)}
-            {tasks.filter((t) => t.goal_id === g.id).map((t) => <div key={t.id} className="meta">Task: {t.title} ({t.status.replace('_', ' ')})</div>)}
-          </article>
-        ))}
-      </>}
+      {tab === 'Goals' && <div className="card"><strong>Goals have their own page now</strong><p className="notes">Open More, then Goals, to see progress, milestones, savings and activity for each goal. Habits you link to a goal still count towards it.</p></div>}
 
       {tab === 'Review' && <Review habits={habits} L={L} ws={ws} setWs={setWs} reviews={reviews} load={load} />}
       {ed?.type === 'habit' && <EditSheet title="Edit habit" onClose={() => setEd(null)}

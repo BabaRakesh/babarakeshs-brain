@@ -212,3 +212,18 @@ details.fold summary{cursor:pointer;font-weight:600}
 .splash small{position:absolute;bottom:calc(1.4rem + env(safe-area-inset-bottom));opacity:.6;letter-spacing:.08em}
 @keyframes fadeIn{from{opacity:0}}
 @media(max-width:760px){.qcard .qt{font-size:.95rem}.reader .rnav{display:none}}
+/* goals */
+.goal{padding:0;gap:0;overflow:hidden}
+.goal.muted{opacity:.75}
+.goal-head{display:grid;gap:.5rem;width:100%;text-align:left;padding:.9rem 1rem}
+.goal .pct{font-family:Outfit,sans-serif;font-size:1.15rem;color:var(--accent)}
+.goal-body{display:grid;gap:.5rem;padding:0 1rem 1rem;border-top:1px solid var(--line)}
+.goal-acts{margin-top:.6rem}
+.tl{display:grid;grid-template-columns:3.2rem 1fr;gap:.5rem;font-size:.9rem}
+.celebrate-ov{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.8rem;text-align:center;color:#fff;padding:2rem;background:linear-gradient(160deg,#603f8b,#24153f 75%);animation:fadeIn .4s}
+.celebrate-ov .qt{font-size:clamp(1.8rem,7vw,3rem);margin:0;max-width:18ch;line-height:1.2}
+.celebrate-ov small{opacity:.7;letter-spacing:.1em;text-transform:uppercase}
+.burst{position:absolute;left:50%;top:42%}
+.burst i{position:absolute;width:9px;height:9px;margin:-4px;border-radius:50%;animation:burst 1.1s ease-out forwards}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d) - 60px)) scale(.3)}}
+@media(prefers-reduced-motion:reduce){.burst{display:none}}
