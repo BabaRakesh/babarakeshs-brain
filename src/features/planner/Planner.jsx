@@ -5,6 +5,7 @@ import EditSheet from '../../components/EditSheet'
 import { DayCard, saveEntry } from '../rhythm/Rhythm'
 import { QuoteBlock } from '../quotes/quoteKit'
 import Hero, { PaperNote } from './Hero'
+import { ReflectionPrompt } from '../insights/Reflection'
 import { supabase as db } from '../../supabase'
 import { fmt, nextDate } from '../../lib/dates'
 import { addDays, weekStart, scheduled, isDone } from '../../lib/habitStats'
@@ -182,6 +183,7 @@ export default function Planner() {
         <button className="chip" onClick={() => step(1)}>›</button></div>
 
       <Hero today={today} ver={ver}><DayCard today={today} events={evBy[today] || []} onChange={loadAll} /></Hero>
+      <ReflectionPrompt today={today} />
       <QuoteBlock today={today} />
       {view !== 'day' && <Cal days={days} sel={sel} setSel={setSel} today={today} view={view} events={events} evBy={evBy} dots={dots} />}
 
